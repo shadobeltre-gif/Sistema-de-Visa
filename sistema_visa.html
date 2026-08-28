@@ -1174,7 +1174,7 @@ function dibujarTablaAsesores(filtro){
   const badgeEstado = { pendiente:'badge-pendiente', aprobado:'badge-aprobado', rechazado:'badge-rechazado', suspendido:'badge-gris' };
   $('contenido-principal').innerHTML = `
     <div class="tarjeta">
-      <h2>Todos los asesores</h2>
+      <h2>Todos los asesores <button class="btn btn-dorado btn-sm" onclick="abrirFormularioAsesorAdmin()">+ Nuevo asesor</button></h2>
       <div class="fila-herramientas">
         <input type="search" class="buscador" placeholder="Buscar por despacho o correo..." oninput="dibujarTablaAsesores(this.value)" value="${escapeHtml(filtro||'')}">
       </div>
@@ -1208,6 +1208,37 @@ async function cambiarEstadoAsesor(id, estado){
 async function eliminarAsesor(id){
   if(!confirm('¿Eliminar este asesor y TODOS sus datos (clientes, casos, citas)? Esta accion no se puede deshacer.')) return;
   await sb.from('visa_asesores').delete().eq('id', id);
+  renderTodosAsesores();
+}
+
+function abrirFormularioAsesorAdmin(){
+  abrirModal(`
+    <h3>Nuevo asesor (creado por administrador)</h3>
+    <div class="campo"><label>Nombre del despacho / asesor *</label><input type="text" id="fa-despacho"></div>
+    <div class="campo"><label>Nombre de contacto *</label><input type="text" id="fa-contacto"></div>
+    <div class="campo"><label>Correo *</label><input type="email" id="fa-email"></div>
+    <div class="campo"><label>Telefono</label><input type="text" id="fa-telefono"></div>
+    <div class="campo"><label>Contraseña *</label><input type="text" id="fa-password"></div>
+    <p style="font-size:12.5px; color:var(--texto-suave);">Se creara ya aprobado, listo para iniciar sesion de inmediato.</p>
+    <div class="modal-cerrar-fila">
+      <button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primario btn-sm" onclick="guardarAsesorAdmin()">Crear asesor</button>
+    </div>
+  `);
+}
+async function guardarAsesorAdmin(){
+  const nombre_despacho = $('fa-despacho').value.trim();
+  const nombre_contacto = $('fa-contacto').value.trim();
+  const email = $('fa-email').value.trim();
+  const telefono = $('fa-telefono').value.trim();
+  const password = $('fa-password').value;
+  if(!nombre_despacho || !nombre_contacto || !email || !password){ alert('Completa todos los campos obligatorios.'); return; }
+  const {error} = await sb.from('visa_asesores').insert({
+    nombre_despacho, nombre_contacto, email, telefono, password,
+    estado:'aprobado', fecha_aprobacion:new Date().toISOString()
+  });
+  if(error){ alert(error.code==='23505' ? 'Ese correo ya esta registrado.' : 'Error: '+error.message); return; }
+  cerrarModal();
   renderTodosAsesores();
 }
 
