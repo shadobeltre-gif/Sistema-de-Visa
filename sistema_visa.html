@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHADO Visa - Sistema de Asesoria Migratoria</title>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --azul:#1a3c6e; --azul-claro:#2c5aa0; --dorado:#c9a54a; --gris-fondo:#f4f6f9;
+  --gris-borde:#dbe1e8; --texto:#1f2937; --texto-suave:#6b7280;
+  --verde:#1f9d55; --rojo:#d64545; --naranja:#e08e2b;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif; background:var(--gris-fondo); color:var(--texto);}
+.oculto{display:none !important;}
+button{cursor:pointer; font-family:inherit;}
+input,select,textarea{font-family:inherit; font-size:15px;}
+
+/* ---------- LOGIN ---------- */
+#pantalla-login{
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,var(--azul) 0%,var(--azul-claro) 100%); padding:20px;
+}
+.caja-login{
+  background:#fff; border-radius:14px; padding:32px 26px; width:100%; max-width:400px;
+  box-shadow:0 10px 40px rgba(0,0,0,.25);
+}
+.caja-login h1{color:var(--azul); font-size:22px; text-align:center; margin-bottom:4px;}
+.caja-login .subtitulo{text-align:center; color:var(--texto-suave); font-size:13px; margin-bottom:22px;}
+.campo{margin-bottom:14px;}
+.campo label{display:block; font-size:13px; font-weight:600; color:var(--texto); margin-bottom:5px;}
+.campo input,.campo select,.campo textarea{
+  width:100%; padding:11px 12px; border:1.5px solid var(--gris-borde); border-radius:8px; font-size:15px;
+}
+.campo input:focus,.campo select:focus,.campo textarea:focus{outline:none; border-color:var(--azul-claro);}
+.btn{padding:11px 18px; border:none; border-radius:8px; font-weight:600; font-size:15px;}
+.btn-primario{background:var(--azul); color:#fff; width:100%;}
+.btn-primario:hover{background:var(--azul-claro);}
+.btn-secundario{background:#fff; color:var(--azul); border:1.5px solid var(--azul); width:100%;}
+.btn-dorado{background:var(--dorado); color:#fff;}
+.btn-verde{background:var(--verde); color:#fff;}
+.btn-rojo{background:var(--rojo); color:#fff;}
+.btn-gris{background:#e5e7eb; color:var(--texto);}
+.btn-sm{padding:6px 10px; font-size:13px; border-radius:6px;}
+.enlace-login{text-align:center; margin-top:14px; font-size:13.5px;}
+.enlace-login a{color:var(--azul-claro); cursor:pointer; text-decoration:underline;}
+.mensaje-error{background:#fde8e8; color:var(--rojo); padding:10px 12px; border-radius:8px; font-size:13.5px; margin-bottom:14px;}
+.mensaje-exito{background:#e6f7ec; color:var(--verde); padding:10px 12px; border-radius:8px; font-size:13.5px; margin-bottom:14px;}
+.mensaje-info{background:#eaf1fb; color:var(--azul); padding:10px 12px; border-radius:8px; font-size:13.5px; margin-bottom:14px;}
+
+/* ---------- APP LAYOUT ---------- */
+#app{min-height:100vh; display:none;}
+#app.activo{display:block;}
+header.barra-superior{
+  background:var(--azul); color:#fff; padding:12px 16px; display:flex; align-items:center;
+  justify-content:space-between; position:sticky; top:0; z-index:50; flex-wrap:wrap; gap:8px;
+}
+header.barra-superior .marca{display:flex; align-items:center; gap:8px; font-weight:700; font-size:16px;}
+header.barra-superior .marca span.sub{font-weight:400; font-size:11px; opacity:.85; display:block;}
+header.barra-superior .acciones-usuario{display:flex; align-items:center; gap:10px; font-size:13px;}
+header.barra-superior button{background:rgba(255,255,255,.15); color:#fff; border:none; padding:7px 12px; border-radius:7px; font-size:13px;}
+header.barra-superior button:hover{background:rgba(255,255,255,.28);}
+
+.btn-hamburguesa{background:rgba(255,255,255,.15); border:none; color:#fff; font-size:19px; padding:6px 12px; border-radius:7px; line-height:1;}
+.btn-hamburguesa:hover{background:rgba(255,255,255,.28);}
+
+.fondo-menu-lateral{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:150;}
+.fondo-menu-lateral.activo{display:block;}
+
+nav.menu-lateral{
+  position:fixed; top:0; left:0; bottom:0; width:275px; max-width:82vw;
+  background:var(--azul); color:#fff; transform:translateX(-100%);
+  transition:transform .25s ease; z-index:200; overflow-y:auto;
+  box-shadow:3px 0 16px rgba(0,0,0,.35);
+}
+nav.menu-lateral.abierto{transform:translateX(0);}
+nav.menu-lateral .cabecera-menu-lateral{
+  padding:16px; display:flex; justify-content:space-between; align-items:center;
+  border-bottom:1px solid rgba(255,255,255,.18); font-weight:700; font-size:15px;
+}
+nav.menu-lateral .cabecera-menu-lateral button{background:none; border:none; color:#fff; font-size:20px; padding:2px 6px;}
+nav.menu-lateral .item-simple{
+  display:block; width:100%; text-align:left; background:none; border:none; color:#fff;
+  padding:14px 18px; font-size:14.5px; font-weight:600; border-left:3px solid transparent;
+}
+nav.menu-lateral .item-simple:hover{background:rgba(255,255,255,.1);}
+nav.menu-lateral .item-simple.activo{background:rgba(255,255,255,.16); border-left-color:var(--dorado);}
+nav.menu-lateral .grupo-menu{border-bottom:1px solid rgba(255,255,255,.1);}
+nav.menu-lateral .grupo-titulo{
+  padding:14px 18px; display:flex; justify-content:space-between; align-items:center;
+  cursor:pointer; font-weight:700; font-size:14.5px; color:#fff; user-select:none;
+}
+nav.menu-lateral .grupo-titulo:hover{background:rgba(255,255,255,.1);}
+nav.menu-lateral .grupo-titulo .flecha-submenu{transition:transform .2s; font-size:13px;}
+nav.menu-lateral .grupo-titulo.abierto .flecha-submenu{transform:rotate(90deg);}
+nav.menu-lateral .submenu-lateral{max-height:0; overflow:hidden; transition:max-height .25s ease; background:rgba(0,0,0,.18);}
+nav.menu-lateral .submenu-lateral.abierto{max-height:500px;}
+nav.menu-lateral .submenu-lateral button{
+  display:block; width:100%; text-align:left; background:none; border:none; color:#fff;
+  padding:12px 18px 12px 34px; font-size:13.5px; opacity:.92; border-left:3px solid transparent;
+}
+nav.menu-lateral .submenu-lateral button:hover{background:rgba(255,255,255,.12); opacity:1;}
+nav.menu-lateral .submenu-lateral button.activo{background:rgba(255,255,255,.18); opacity:1; font-weight:700; border-left-color:var(--dorado);}
+
+main.contenido{padding:16px; max-width:1100px; margin:0 auto;}
+.tarjeta{background:#fff; border-radius:12px; padding:18px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.tarjeta h2{color:var(--azul); font-size:18px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;}
+.tarjeta h3{color:var(--azul); font-size:15px; margin:14px 0 8px;}
+
+.fila-herramientas{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center;}
+.fila-herramientas input[type=text],.fila-herramientas input[type=search],.fila-herramientas select{
+  padding:9px 11px; border:1.5px solid var(--gris-borde); border-radius:8px; font-size:14px;
+}
+.buscador{flex:1; min-width:160px;}
+
+table{width:100%; border-collapse:collapse; font-size:13.5px;}
+table th{background:var(--gris-fondo); text-align:left; padding:9px 8px; color:var(--texto-suave); font-weight:600; font-size:12.5px; text-transform:uppercase;}
+table td{padding:9px 8px; border-bottom:1px solid var(--gris-borde); vertical-align:middle;}
+table tr:hover td{background:#fafbfc;}
+.tabla-scroll{overflow-x:auto;}
+.acciones-fila{display:flex; gap:5px; flex-wrap:wrap;}
+.acciones-fila button{padding:5px 8px; border:none; border-radius:6px; font-size:12px;}
+
+.badge{padding:3px 9px; border-radius:20px; font-size:11.5px; font-weight:600; display:inline-block;}
+.badge-pendiente{background:#fdf3d9; color:var(--naranja);}
+.badge-aprobado{background:#e6f7ec; color:var(--verde);}
+.badge-rechazado{background:#fde8e8; color:var(--rojo);}
+.badge-proceso{background:#eaf1fb; color:var(--azul-claro);}
+.badge-negado{background:#fde8e8; color:var(--rojo);}
+.badge-gris{background:#f0f0f0; color:var(--texto-suave);}
+
+.grid-2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+.grid-3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;}
+@media(max-width:700px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+.kpi{background:#fff; border-radius:12px; padding:16px; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.kpi .valor{font-size:26px; font-weight:700; color:var(--azul);}
+.kpi .etiqueta{font-size:12.5px; color:var(--texto-suave); margin-top:4px;}
+
+.modal-fondo{
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100;
+  align-items:flex-start; justify-content:center; overflow-y:auto; padding:20px 12px;
+}
+.modal-fondo.activo{display:flex;}
+.modal-caja{background:#fff; border-radius:14px; padding:22px; width:100%; max-width:560px; margin:20px 0;}
+.modal-caja h3{color:var(--azul); font-size:18px; margin-bottom:16px;}
+.modal-cerrar-fila{display:flex; justify-content:flex-end; gap:8px; margin-top:18px;}
+
+.checklist-item{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--gris-borde);}
+.checklist-item input[type=checkbox]{width:19px; height:19px;}
+.checklist-item.entregado span.nombre-doc{text-decoration:line-through; color:var(--texto-suave);}
+
+.progreso-barra{background:var(--gris-borde); border-radius:20px; height:9px; overflow:hidden; margin:6px 0;}
+.progreso-relleno{background:var(--verde); height:100%; transition:width .3s;}
+
+.pregunta-entrevista{background:var(--gris-fondo); border-radius:10px; padding:14px; margin-bottom:10px;}
+.pregunta-entrevista .categoria-tag{font-size:11px; color:var(--dorado); font-weight:700; text-transform:uppercase;}
+.pregunta-entrevista .texto-pregunta{font-weight:600; margin:6px 0;}
+.pregunta-entrevista .consejo{font-size:13px; color:var(--texto-suave); display:none;}
+.pregunta-entrevista .consejo.visible{display:block;}
+
+.paso-wizard{display:none;}
+.paso-wizard.activo{display:block;}
+.indicador-pasos{display:flex; gap:6px; margin-bottom:18px; flex-wrap:wrap;}
+.indicador-pasos .paso-punto{
+  flex:1; min-width:40px; text-align:center; padding:7px 4px; border-radius:8px; font-size:11px; font-weight:600;
+  background:#eee; color:var(--texto-suave);
+}
+.indicador-pasos .paso-punto.activo{background:var(--azul); color:#fff;}
+.indicador-pasos .paso-punto.completo{background:var(--verde); color:#fff;}
+
+.nota-costo{background:#fdf3d9; border-left:4px solid var(--dorado); padding:12px 14px; border-radius:8px; font-size:13.5px; margin-bottom:14px;}
+.oculto-impresion{display:block;}
+@media print{
+  header.barra-superior, nav.menu-lateral, .fondo-menu-lateral, .fila-herramientas, .acciones-fila, .no-imprimir{display:none !important;}
+  body{background:#fff;}
+  main.contenido{padding:0; max-width:100%;}
+}
+footer.pie-app{text-align:center; padding:18px; color:var(--texto-suave); font-size:12px;}
+</style>
+</head>
+<body>
+
+<!-- ============ PANTALLA LOGIN ============ -->
+<div id="pantalla-login">
+  <div class="caja-login">
+    <h1>🛂 SHADO Visa</h1>
+    <div class="subtitulo">Sistema de asesoria para tramites de visa</div>
+    <div id="login-mensaje"></div>
+
+    <!-- LOGIN ASESOR -->
+    <div id="vista-login-asesor">
+      <div class="campo"><label>Correo</label><input type="email" id="login-email"></div>
+      <div class="campo"><label>Contraseña</label><input type="password" id="login-password"></div>
+      <button class="btn btn-primario" onclick="iniciarSesionAsesor()">Iniciar sesion</button>
+      <div class="enlace-login">
+        ¿Nuevo despacho? <a onclick="mostrarVista('vista-registro-asesor')">Registrate aqui</a>
+      </div>
+      <div class="enlace-login">
+        <a onclick="mostrarVista('vista-login-admin')">Acceso administrador</a>
+      </div>
+    </div>
+
+    <!-- REGISTRO ASESOR -->
+    <div id="vista-registro-asesor" class="oculto">
+      <div class="campo"><label>Nombre del despacho / asesor</label><input type="text" id="reg-despacho"></div>
+      <div class="campo"><label>Nombre de contacto</label><input type="text" id="reg-contacto"></div>
+      <div class="campo"><label>Correo</label><input type="email" id="reg-email"></div>
+      <div class="campo"><label>Telefono</label><input type="text" id="reg-telefono"></div>
+      <div class="campo"><label>Contraseña</label><input type="password" id="reg-password"></div>
+      <button class="btn btn-primario" onclick="registrarAsesor()">Enviar solicitud</button>
+      <div class="enlace-login"><a onclick="mostrarVista('vista-login-asesor')">Volver a iniciar sesion</a></div>
+    </div>
+
+    <!-- LOGIN ADMIN -->
+    <div id="vista-login-admin" class="oculto">
+      <div class="campo"><label>Usuario admin</label><input type="text" id="admin-usuario"></div>
+      <div class="campo"><label>Contraseña</label><input type="password" id="admin-password"></div>
+      <button class="btn btn-primario" onclick="iniciarSesionAdmin()">Entrar como administrador</button>
+      <div class="enlace-login"><a onclick="mostrarVista('vista-login-asesor')">Volver</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP PRINCIPAL ============ -->
+<div id="app">
+  <header class="barra-superior">
+    <div class="marca">
+      <button class="btn-hamburguesa" onclick="toggleMenuLateral()">☰</button>
+      🛂 SHADO Visa
+      <span class="sub" id="nombre-sesion-activa"></span>
+    </div>
+    <div class="acciones-usuario">
+      <span id="etiqueta-usuario"></span>
+      <button onclick="cerrarSesion()">Salir</button>
+    </div>
+  </header>
+
+  <div class="fondo-menu-lateral" id="fondo-menu-lateral" onclick="cerrarMenuLateral()"></div>
+  <nav class="menu-lateral" id="menu-lateral"></nav>
+
+  <main class="contenido" id="contenido-principal"></main>
+
+  <footer class="pie-app">SHADO Software &middot; Sistema de Asesoria Migratoria</footer>
+</div>
+
+<!-- ============ MODALES (contenedor generico) ============ -->
+<div class="modal-fondo" id="modal-fondo">
+  <div class="modal-caja" id="modal-caja"></div>
+</div>
+
+<script>
+// ============================================================
+// SHADO VISA - Logica principal
+// ============================================================
+
+// ---------- CONFIGURACION SUPABASE ----------
+const SUPABASE_URL = "https://mvxhssmljaxoxijkviml.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5UXJ5Ini-9tqW5yng16Svw_321XEnaS";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ---------- ESTADO GLOBAL ----------
+let SESION = null; // { tipo:'admin'|'asesor', id, nombre, email, asesor_id }
+let PESTAÑA_ACTIVA = 'dashboard';
+let CACHE = { clientes:[], casos:[], asesores:[] };
+
+const CHECKLISTS_ESTANDAR = {
+  turista_b1b2: ["Pasaporte vigente (min. 6 meses)","Foto tipo pasaporte reciente","Confirmacion DS-160 impresa","Comprobante de pago tarifa MRV","Carta de trabajo / ingresos","Estados de cuenta bancarios","Acta de nacimiento/matrimonio (si aplica)","Titulos de propiedad o vehiculo (si aplica)"],
+  renovacion: ["Pasaporte vigente","Visa anterior (aunque este vencida)","Foto tipo pasaporte reciente","Confirmacion DS-160 impresa","Comprobante de pago tarifa MRV","Carta de trabajo actualizada"],
+  estudiante_f1: ["Pasaporte vigente","Formulario I-20 de la institucion","Confirmacion DS-160 impresa","Comprobante de pago tarifa MRV","Comprobante de pago SEVIS I-901","Prueba de solvencia economica","Foto tipo pasaporte reciente"],
+  trabajo_h: ["Pasaporte vigente","Aprobacion I-797 del peticionario","Confirmacion DS-160 impresa","Comprobante de pago tarifa MRV","Carta de la empresa peticionaria","Foto tipo pasaporte reciente"],
+  otra: ["Pasaporte vigente","Confirmacion DS-160 impresa","Comprobante de pago tarifa MRV","Foto tipo pasaporte reciente"]
+};
+
+const ETIQUETAS_TIPO_VISA = {
+  turista_b1b2:"Turista (B1/B2)", renovacion:"Renovacion", estudiante_f1:"Estudiante (F1)",
+  trabajo_h:"Trabajo (H)", otra:"Otra"
+};
+const ETIQUETAS_ESTADO_CASO = {
+  en_proceso:"En proceso", ds160_completo:"DS-160 completo", pago_realizado:"Pago realizado",
+  cita_agendada:"Cita agendada", entrevistado:"Entrevistado", aprobado:"Aprobado",
+  negado:"Negado", cancelado:"Cancelado"
+};
+const CLASE_BADGE_ESTADO = {
+  en_proceso:"badge-proceso", ds160_completo:"badge-proceso", pago_realizado:"badge-proceso",
+  cita_agendada:"badge-proceso", entrevistado:"badge-proceso", aprobado:"badge-aprobado",
+  negado:"badge-negado", cancelado:"badge-gris"
+};
+
+// Secciones del cuestionario DS-160 guiado
+const SECCIONES_DS160 = [
+  { id:'personal', titulo:'Datos personales', campos:[
+    {clave:'nombre_completo', etiqueta:'Nombre completo (como en el pasaporte)', tipo:'text'},
+    {clave:'fecha_nacimiento', etiqueta:'Fecha de nacimiento', tipo:'date'},
+    {clave:'lugar_nacimiento', etiqueta:'Ciudad y pais de nacimiento', tipo:'text'},
+    {clave:'nacionalidad', etiqueta:'Nacionalidad', tipo:'text'},
+    {clave:'estado_civil', etiqueta:'Estado civil', tipo:'select', opciones:['Soltero/a','Casado/a','Divorciado/a','Viudo/a','Union libre']},
+    {clave:'direccion_casa', etiqueta:'Direccion de residencia', tipo:'text'},
+    {clave:'telefono', etiqueta:'Telefono', tipo:'text'},
+    {clave:'correo', etiqueta:'Correo electronico', tipo:'text'},
+  ]},
+  { id:'pasaporte', titulo:'Pasaporte', campos:[
+    {clave:'numero_pasaporte', etiqueta:'Numero de pasaporte', tipo:'text'},
+    {clave:'fecha_emision', etiqueta:'Fecha de emision', tipo:'date'},
+    {clave:'fecha_vencimiento', etiqueta:'Fecha de vencimiento', tipo:'date'},
+    {clave:'lugar_emision', etiqueta:'Lugar de emision', tipo:'text'},
+  ]},
+  { id:'viaje', titulo:'Datos del viaje', campos:[
+    {clave:'proposito_viaje', etiqueta:'Proposito principal del viaje', tipo:'select', opciones:['Turismo','Visita familiar','Negocios','Estudios','Trabajo temporal','Otro']},
+    {clave:'fecha_llegada_tentativa', etiqueta:'Fecha tentativa de llegada a EE.UU.', tipo:'date'},
+    {clave:'duracion_estadia', etiqueta:'Duracion tentativa de la estadia', tipo:'text'},
+    {clave:'direccion_eeuu', etiqueta:'Direccion donde se hospedara en EE.UU.', tipo:'text'},
+    {clave:'quien_paga_viaje', etiqueta:'¿Quien paga el viaje?', tipo:'select', opciones:['Yo mismo','Un familiar','Mi empresa','Otro']},
+    {clave:'viajes_anteriores', etiqueta:'¿Ha viajado antes a EE.UU.? (fechas si aplica)', tipo:'text'},
+  ]},
+  { id:'trabajo', titulo:'Trabajo / educacion', campos:[
+    {clave:'ocupacion_actual', etiqueta:'Ocupacion actual', tipo:'text'},
+    {clave:'nombre_empleador', etiqueta:'Nombre del empleador o institucion', tipo:'text'},
+    {clave:'direccion_empleador', etiqueta:'Direccion del empleador', tipo:'text'},
+    {clave:'fecha_inicio_empleo', etiqueta:'Fecha de inicio en el empleo', tipo:'date'},
+    {clave:'salario_mensual', etiqueta:'Ingreso mensual aproximado', tipo:'text'},
+  ]},
+  { id:'familia', titulo:'Familia', campos:[
+    {clave:'nombre_padre', etiqueta:'Nombre del padre', tipo:'text'},
+    {clave:'nombre_madre', etiqueta:'Nombre de la madre', tipo:'text'},
+    {clave:'nombre_conyuge', etiqueta:'Nombre del conyuge (si aplica)', tipo:'text'},
+    {clave:'hijos_dependientes', etiqueta:'Hijos o dependientes que se quedan en el pais', tipo:'text'},
+  ]},
+  { id:'seguridad', titulo:'Historial / seguridad (informativo)', campos:[
+    {clave:'visa_negada_antes', etiqueta:'¿Le han negado una visa de EE.UU. antes?', tipo:'select', opciones:['No','Si']},
+    {clave:'detalle_negacion', etiqueta:'Si respondio Si, detalle brevemente', tipo:'text'},
+    {clave:'antecedentes_penales', etiqueta:'¿Tiene antecedentes penales?', tipo:'select', opciones:['No','Si']},
+  ]},
+];
+
+// ---------- UTILIDADES ----------
+function $(id){ return document.getElementById(id); }
+function escapeHtml(str){ if(str===null||str===undefined) return ''; return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function formatearFecha(f){ if(!f) return '-'; const d=new Date(f); return d.toLocaleDateString('es-DO',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+function formatearFechaHora(f){ if(!f) return '-'; const d=new Date(f); return d.toLocaleString('es-DO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function mostrarVista(id){
+  document.querySelectorAll('#pantalla-login > .caja-login > div[id^="vista-"]').forEach(v=>v.classList.add('oculto'));
+  $(id).classList.remove('oculto');
+  $('login-mensaje').innerHTML='';
+}
+function mensajeLogin(tipo, texto){
+  const clase = tipo==='error'?'mensaje-error':(tipo==='exito'?'mensaje-exito':'mensaje-info');
+  $('login-mensaje').innerHTML = `<div class="${clase}">${escapeHtml(texto)}</div>`;
+}
+function abrirModal(html){ $('modal-caja').innerHTML = html; $('modal-fondo').classList.add('activo'); }
+function cerrarModal(){ $('modal-fondo').classList.remove('activo'); $('modal-caja').innerHTML=''; }
+
+// ---------- SESION: guardar/recuperar en localStorage del navegador (no browser storage de artifacts, es HTML normal) ----------
+function guardarSesionLocal(){ try{ localStorage.setItem('shado_visa_sesion', JSON.stringify(SESION)); }catch(e){} }
+function cargarSesionLocal(){ try{ const s = localStorage.getItem('shado_visa_sesion'); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function borrarSesionLocal(){ try{ localStorage.removeItem('shado_visa_sesion'); }catch(e){} }
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  const previa = cargarSesionLocal();
+  if(previa){ SESION = previa; entrarApp(); }
+});
+
+// ---------- LOGIN ASESOR ----------
+async function iniciarSesionAsesor(){
+  const email = $('login-email').value.trim();
+  const password = $('login-password').value;
+  if(!email || !password){ mensajeLogin('error','Completa correo y contraseña.'); return; }
+  const {data, error} = await sb.from('visa_asesores').select('*').eq('email', email).eq('password', password).maybeSingle();
+  if(error || !data){ mensajeLogin('error','Correo o contraseña incorrectos.'); return; }
+  if(data.estado === 'pendiente'){ mensajeLogin('info','Tu solicitud aun esta pendiente de aprobacion por el administrador.'); return; }
+  if(data.estado === 'rechazado'){ mensajeLogin('error','Tu solicitud fue rechazada. Contacta al administrador.'); return; }
+  if(data.estado === 'suspendido'){ mensajeLogin('error','Tu cuenta esta suspendida. Contacta al administrador.'); return; }
+  SESION = { tipo:'asesor', id:data.id, nombre:data.nombre_contacto, despacho:data.nombre_despacho, email:data.email };
+  guardarSesionLocal();
+  entrarApp();
+}
+
+async function registrarAsesor(){
+  const despacho = $('reg-despacho').value.trim();
+  const contacto = $('reg-contacto').value.trim();
+  const email = $('reg-email').value.trim();
+  const telefono = $('reg-telefono').value.trim();
+  const password = $('reg-password').value;
+  if(!despacho||!contacto||!email||!password){ mensajeLogin('error','Completa todos los campos obligatorios.'); return; }
+  const {error} = await sb.from('visa_asesores').insert({
+    nombre_despacho:despacho, nombre_contacto:contacto, email, telefono, password, estado:'pendiente'
+  });
+  if(error){ mensajeLogin('error', error.code==='23505' ? 'Ese correo ya esta registrado.' : 'Error al registrar: '+error.message); return; }
+  mensajeLogin('exito','Solicitud enviada. Un administrador revisara tu registro y te notificara.');
+  ['reg-despacho','reg-contacto','reg-email','reg-telefono','reg-password'].forEach(id=>$(id).value='');
+  setTimeout(()=>mostrarVista('vista-login-asesor'), 2500);
+}
+
+async function iniciarSesionAdmin(){
+  const usuario = $('admin-usuario').value.trim();
+  const password = $('admin-password').value;
+  const {data, error} = await sb.from('visa_admin').select('*').eq('usuario', usuario).eq('password', password).maybeSingle();
+  if(error || !data){ mensajeLogin('error','Usuario o contraseña incorrectos.'); return; }
+  SESION = { tipo:'admin', id:data.id, nombre:data.nombre||'Administrador' };
+  guardarSesionLocal();
+  entrarApp();
+}
+
+function cerrarSesion(){
+  SESION = null; borrarSesionLocal();
+  $('app').classList.remove('activo');
+  $('pantalla-login').style.display='flex';
+  mostrarVista('vista-login-asesor');
+  ['login-email','login-password'].forEach(id=>{ if($(id)) $(id).value=''; });
+}
+
+// ---------- ENTRAR A LA APP ----------
+function entrarApp(){
+  $('pantalla-login').style.display='none';
+  $('app').classList.add('activo');
+  if(SESION.tipo==='admin'){
+    $('nombre-sesion-activa').textContent = 'Panel administrador';
+    $('etiqueta-usuario').textContent = SESION.nombre;
+    construirMenuAdmin();
+    irPestaña('aprobaciones');
+  } else {
+    $('nombre-sesion-activa').textContent = SESION.despacho;
+    $('etiqueta-usuario').textContent = SESION.nombre;
+    construirMenuAsesor();
+    irPestaña('dashboard');
+  }
+}
+
+const ESTRUCTURA_MENU_ASESOR = [
+  { tipo:'simple', tab:'dashboard', etiqueta:'Dashboard' },
+  { tipo:'grupo', etiqueta:'Gestion', items:[
+    { tab:'clientes', etiqueta:'Clientes' },
+    { tab:'casos', etiqueta:'Casos' },
+    { tab:'citas', etiqueta:'Citas' },
+  ]},
+  { tipo:'grupo', etiqueta:'Herramientas', items:[
+    { tab:'entrevista', etiqueta:'Simulador de entrevista' },
+    { tab:'costos', etiqueta:'Calculadora de costos' },
+  ]},
+];
+const ESTRUCTURA_MENU_ADMIN = [
+  { tipo:'grupo', etiqueta:'Administracion', items:[
+    { tab:'aprobaciones', etiqueta:'Aprobaciones' },
+    { tab:'asesores', etiqueta:'Todos los asesores' },
+  ]},
+];
+
+function construirMenuLateralDesdeEstructura(estructura){
+  let html = `<div class="cabecera-menu-lateral"><span>Menu</span><button onclick="cerrarMenuLateral()">&times;</button></div>`;
+  estructura.forEach(grupo=>{
+    if(grupo.tipo==='simple'){
+      html += `<button class="item-simple" data-tab="${grupo.tab}" onclick="irPestaña('${grupo.tab}')">${grupo.etiqueta}</button>`;
+    } else {
+      html += `
+        <div class="grupo-menu">
+          <div class="grupo-titulo" onclick="toggleGrupoMenu(this)">
+            <span>${grupo.etiqueta}</span><span class="flecha-submenu">&#8250;</span>
+          </div>
+          <div class="submenu-lateral">
+            ${grupo.items.map(it=>`<button data-tab="${it.tab}" onclick="irPestaña('${it.tab}')">${it.etiqueta}</button>`).join('')}
+          </div>
+        </div>`;
+    }
+  });
+  $('menu-lateral').innerHTML = html;
+}
+function construirMenuAsesor(){ construirMenuLateralDesdeEstructura(ESTRUCTURA_MENU_ASESOR); }
+function construirMenuAdmin(){ construirMenuLateralDesdeEstructura(ESTRUCTURA_MENU_ADMIN); }
+
+function toggleGrupoMenu(el){
+  el.classList.toggle('abierto');
+  el.nextElementSibling.classList.toggle('abierto');
+}
+function toggleMenuLateral(){
+  $('menu-lateral').classList.toggle('abierto');
+  $('fondo-menu-lateral').classList.toggle('activo');
+}
+function cerrarMenuLateral(){
+  $('menu-lateral').classList.remove('abierto');
+  $('fondo-menu-lateral').classList.remove('activo');
+}
+
+function irPestaña(tab){
+  PESTAÑA_ACTIVA = tab;
+  document.querySelectorAll('#menu-lateral [data-tab]').forEach(b=>b.classList.toggle('activo', b.dataset.tab===tab));
+  document.querySelectorAll('#menu-lateral .grupo-menu').forEach(grupo=>{
+    if(grupo.querySelector(`[data-tab="${tab}"]`)){
+      grupo.querySelector('.grupo-titulo').classList.add('abierto');
+      grupo.querySelector('.submenu-lateral').classList.add('abierto');
+    }
+  });
+  cerrarMenuLateral();
+  const render = {
+    dashboard: renderDashboardAsesor, clientes: renderClientes, casos: renderCasos,
+    citas: renderCitas, entrevista: renderEntrevista, costos: renderCostos,
+    aprobaciones: renderAprobaciones, asesores: renderTodosAsesores
+  }[tab];
+  if(render) render();
+}
+
+
+// ============================================================
+// DASHBOARD (asesor)
+// ============================================================
+async function renderDashboardAsesor(){
+  const cont = $('contenido-principal');
+  cont.innerHTML = `<div class="tarjeta">Cargando...</div>`;
+  const {data: casos} = await sb.from('visa_casos').select('*').eq('asesor_id', SESION.id);
+  const {data: clientes} = await sb.from('visa_clientes').select('id').eq('asesor_id', SESION.id);
+  const {data: citasProx} = await sb.from('visa_citas').select('*').eq('asesor_id', SESION.id).eq('completada', false).order('fecha_hora',{ascending:true}).limit(5);
+
+  const total = casos ? casos.length : 0;
+  const enProceso = casos ? casos.filter(c=>!['aprobado','negado','cancelado'].includes(c.estado_caso)).length : 0;
+  const aprobados = casos ? casos.filter(c=>c.estado_caso==='aprobado').length : 0;
+  const negados = casos ? casos.filter(c=>c.estado_caso==='negado').length : 0;
+
+  cont.innerHTML = `
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="kpi"><div class="valor">${total}</div><div class="etiqueta">Casos totales</div></div>
+      <div class="kpi"><div class="valor">${enProceso}</div><div class="etiqueta">En proceso</div></div>
+      <div class="kpi"><div class="valor">${clientes?clientes.length:0}</div><div class="etiqueta">Clientes</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="kpi"><div class="valor" style="color:var(--verde)">${aprobados}</div><div class="etiqueta">Aprobados</div></div>
+      <div class="kpi"><div class="valor" style="color:var(--rojo)">${negados}</div><div class="etiqueta">Negados</div></div>
+    </div>
+    <div class="tarjeta" style="margin-top:16px;">
+      <h2>Proximas citas</h2>
+      ${citasProx && citasProx.length ? citasProx.map(c=>`
+        <div style="padding:8px 0; border-bottom:1px solid var(--gris-borde);">
+          <strong>${escapeHtml(c.tipo_cita)}</strong> - ${formatearFechaHora(c.fecha_hora)}
+          ${c.lugar?` <span style="color:var(--texto-suave)">(${escapeHtml(c.lugar)})</span>`:''}
+        </div>`).join('') : '<p style="color:var(--texto-suave)">No hay citas pendientes.</p>'}
+    </div>
+  `;
+}
+
+// ============================================================
+// CLIENTES
+// ============================================================
+async function renderClientes(){
+  const cont = $('contenido-principal');
+  cont.innerHTML = `<div class="tarjeta">Cargando clientes...</div>`;
+  const {data, error} = await sb.from('visa_clientes').select('*').eq('asesor_id', SESION.id).order('creado_en',{ascending:false});
+  CACHE.clientes = data || [];
+  dibujarTablaClientes('');
+}
+
+function dibujarTablaClientes(filtro){
+  const cont = $('contenido-principal');
+  const f = (filtro||'').toLowerCase();
+  const lista = CACHE.clientes.filter(c =>
+    (c.nombre_completo||'').toLowerCase().includes(f) ||
+    (c.cedula_pasaporte||'').toLowerCase().includes(f) ||
+    (c.telefono||'').toLowerCase().includes(f) ||
+    (c.email||'').toLowerCase().includes(f)
+  );
+  cont.innerHTML = `
+    <div class="tarjeta">
+      <h2>Clientes <button class="btn btn-dorado btn-sm" onclick="abrirFormularioCliente()">+ Nuevo cliente</button></h2>
+      <div class="fila-herramientas">
+        <input type="search" class="buscador" placeholder="Buscar por nombre, cedula/pasaporte, telefono o correo..." oninput="dibujarTablaClientes(this.value)" value="${escapeHtml(filtro||'')}">
+      </div>
+      <div class="tabla-scroll">
+      <table>
+        <thead><tr><th><input type="checkbox" onclick="marcarTodosClientes(this)"></th><th>Nombre</th><th>Cedula/Pasaporte</th><th>Telefono</th><th>Correo</th><th>Acciones</th></tr></thead>
+        <tbody>
+          ${lista.map(c=>`
+            <tr>
+              <td><input type="checkbox" class="chk-cliente" value="${c.id}"></td>
+              <td>${escapeHtml(c.nombre_completo)}</td>
+              <td>${escapeHtml(c.cedula_pasaporte||'-')}</td>
+              <td>${escapeHtml(c.telefono||'-')}</td>
+              <td>${escapeHtml(c.email||'-')}</td>
+              <td class="acciones-fila">
+                <button class="btn-sm btn-gris" onclick="verDetalleCliente('${c.id}')">Ver</button>
+                <button class="btn-sm btn-gris" onclick="abrirFormularioCliente('${c.id}')">Editar</button>
+                <button class="btn-sm btn-gris" onclick="imprimirDetalleCliente('${c.id}')">Imprimir</button>
+                <button class="btn-sm btn-rojo" onclick="eliminarCliente('${c.id}')">Eliminar</button>
+              </td>
+            </tr>
+          `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--texto-suave); padding:20px;">No hay clientes registrados.</td></tr>'}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  `;
+}
+function marcarTodosClientes(master){ document.querySelectorAll('.chk-cliente').forEach(c=>c.checked=master.checked); }
+
+function abrirFormularioCliente(id){
+  const cliente = id ? CACHE.clientes.find(c=>c.id===id) : null;
+  abrirModal(`
+    <h3>${cliente?'Editar cliente':'Nuevo cliente'}</h3>
+    <div class="campo"><label>Nombre completo *</label><input type="text" id="f-nombre" value="${cliente?escapeHtml(cliente.nombre_completo):''}"></div>
+    <div class="campo"><label>Cedula o pasaporte</label><input type="text" id="f-cedula" value="${cliente?escapeHtml(cliente.cedula_pasaporte||''):''}"></div>
+    <div class="campo"><label>Telefono</label><input type="text" id="f-telefono" value="${cliente?escapeHtml(cliente.telefono||''):''}"></div>
+    <div class="campo"><label>Correo</label><input type="email" id="f-email" value="${cliente?escapeHtml(cliente.email||''):''}"></div>
+    <div class="campo"><label>Direccion</label><input type="text" id="f-direccion" value="${cliente?escapeHtml(cliente.direccion||''):''}"></div>
+    <div class="campo"><label>Fecha de nacimiento</label><input type="date" id="f-nacimiento" value="${cliente&&cliente.fecha_nacimiento?cliente.fecha_nacimiento:''}"></div>
+    <div class="campo"><label>Notas</label><textarea id="f-notas" rows="2">${cliente?escapeHtml(cliente.notas||''):''}</textarea></div>
+    <div class="modal-cerrar-fila">
+      <button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primario btn-sm" onclick="guardarCliente(${cliente?`'${cliente.id}'`:'null'})">Guardar</button>
+    </div>
+  `);
+}
+
+async function guardarCliente(id){
+  const payload = {
+    asesor_id: SESION.id,
+    nombre_completo: $('f-nombre').value.trim(),
+    cedula_pasaporte: $('f-cedula').value.trim(),
+    telefono: $('f-telefono').value.trim(),
+    email: $('f-email').value.trim(),
+    direccion: $('f-direccion').value.trim(),
+    fecha_nacimiento: $('f-nacimiento').value || null,
+    notas: $('f-notas').value.trim(),
+  };
+  if(!payload.nombre_completo){ alert('El nombre es obligatorio.'); return; }
+  let error;
+  if(id){ ({error} = await sb.from('visa_clientes').update(payload).eq('id', id)); }
+  else { ({error} = await sb.from('visa_clientes').insert(payload)); }
+  if(error){ alert('Error al guardar: '+error.message); return; }
+  cerrarModal();
+  renderClientes();
+}
+
+async function eliminarCliente(id){
+  if(!confirm('¿Eliminar este cliente y todos sus casos asociados?')) return;
+  const {error} = await sb.from('visa_clientes').delete().eq('id', id);
+  if(error){ alert('Error: '+error.message); return; }
+  renderClientes();
+}
+
+function verDetalleCliente(id){
+  const c = CACHE.clientes.find(x=>x.id===id);
+  if(!c) return;
+  abrirModal(`
+    <h3>Detalle del cliente</h3>
+    <p><strong>Nombre:</strong> ${escapeHtml(c.nombre_completo)}</p>
+    <p><strong>Cedula/Pasaporte:</strong> ${escapeHtml(c.cedula_pasaporte||'-')}</p>
+    <p><strong>Telefono:</strong> ${escapeHtml(c.telefono||'-')}</p>
+    <p><strong>Correo:</strong> ${escapeHtml(c.email||'-')}</p>
+    <p><strong>Direccion:</strong> ${escapeHtml(c.direccion||'-')}</p>
+    <p><strong>Fecha nacimiento:</strong> ${formatearFecha(c.fecha_nacimiento)}</p>
+    <p><strong>Notas:</strong> ${escapeHtml(c.notas||'-')}</p>
+    <div class="modal-cerrar-fila"><button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cerrar</button></div>
+  `);
+}
+function imprimirDetalleCliente(id){ verDetalleCliente(id); setTimeout(()=>window.print(), 200); }
+
+
+// ============================================================
+// CASOS
+// ============================================================
+async function renderCasos(){
+  const cont = $('contenido-principal');
+  cont.innerHTML = `<div class="tarjeta">Cargando casos...</div>`;
+  const {data: casos} = await sb.from('visa_casos').select('*, visa_clientes(nombre_completo)').eq('asesor_id', SESION.id).order('creado_en',{ascending:false});
+  const {data: clientes} = await sb.from('visa_clientes').select('*').eq('asesor_id', SESION.id);
+  CACHE.casos = casos || [];
+  CACHE.clientes = clientes || [];
+  dibujarTablaCasos('', '');
+}
+
+function dibujarTablaCasos(filtro, filtroEstado){
+  const cont = $('contenido-principal');
+  const f = (filtro||'').toLowerCase();
+  const lista = CACHE.casos.filter(c=>{
+    const nombreCliente = c.visa_clientes ? c.visa_clientes.nombre_completo : '';
+    const coincideTexto = nombreCliente.toLowerCase().includes(f) || ETIQUETAS_TIPO_VISA[c.tipo_visa].toLowerCase().includes(f);
+    const coincideEstado = !filtroEstado || c.estado_caso === filtroEstado;
+    return coincideTexto && coincideEstado;
+  });
+  cont.innerHTML = `
+    <div class="tarjeta">
+      <h2>Casos <button class="btn btn-dorado btn-sm" onclick="abrirFormularioCaso()">+ Nuevo caso</button></h2>
+      <div class="fila-herramientas">
+        <input type="search" class="buscador" placeholder="Buscar por cliente o tipo de visa..." oninput="dibujarTablaCasos(this.value, document.getElementById('filtro-estado-caso').value)" value="${escapeHtml(filtro||'')}">
+        <select id="filtro-estado-caso" onchange="dibujarTablaCasos(document.querySelector('.buscador').value, this.value)">
+          <option value="">Todos los estados</option>
+          ${Object.entries(ETIQUETAS_ESTADO_CASO).map(([k,v])=>`<option value="${k}" ${filtroEstado===k?'selected':''}>${v}</option>`).join('')}
+        </select>
+      </div>
+      <div class="tabla-scroll">
+      <table>
+        <thead><tr><th><input type="checkbox" onclick="marcarTodosCasos(this)"></th><th>Cliente</th><th>Tipo</th><th>Estado</th><th>Creado</th><th>Acciones</th></tr></thead>
+        <tbody>
+          ${lista.map(c=>`
+            <tr>
+              <td><input type="checkbox" class="chk-caso" value="${c.id}"></td>
+              <td>${escapeHtml(c.visa_clientes?c.visa_clientes.nombre_completo:'-')}</td>
+              <td>${ETIQUETAS_TIPO_VISA[c.tipo_visa]||c.tipo_visa}</td>
+              <td><span class="badge ${CLASE_BADGE_ESTADO[c.estado_caso]}">${ETIQUETAS_ESTADO_CASO[c.estado_caso]}</span></td>
+              <td>${formatearFecha(c.creado_en)}</td>
+              <td class="acciones-fila">
+                <button class="btn-sm btn-primario" onclick="abrirCaso('${c.id}')">Ver / Trabajar</button>
+                <button class="btn-sm btn-gris" onclick="editarEstadoCaso('${c.id}')">Editar</button>
+                <button class="btn-sm btn-rojo" onclick="eliminarCaso('${c.id}')">Eliminar</button>
+              </td>
+            </tr>
+          `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--texto-suave); padding:20px;">No hay casos registrados.</td></tr>'}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  `;
+}
+function marcarTodosCasos(master){ document.querySelectorAll('.chk-caso').forEach(c=>c.checked=master.checked); }
+
+function abrirFormularioCaso(){
+  if(!CACHE.clientes.length){ alert('Primero registra al menos un cliente en la pestaña Clientes.'); return; }
+  abrirModal(`
+    <h3>Nuevo caso</h3>
+    <div class="campo"><label>Cliente *</label>
+      <select id="f-caso-cliente">${CACHE.clientes.map(c=>`<option value="${c.id}">${escapeHtml(c.nombre_completo)}</option>`).join('')}</select>
+    </div>
+    <div class="campo"><label>Tipo de visa *</label>
+      <select id="f-caso-tipo">${Object.entries(ETIQUETAS_TIPO_VISA).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+    </div>
+    <div class="campo"><label><input type="checkbox" id="f-caso-renovacion" style="width:auto;"> Es una renovacion</label></div>
+    <div class="campo"><label>Honorarios acordados (opcional)</label><input type="number" id="f-caso-honorarios" placeholder="Ej: 3000"></div>
+    <div class="modal-cerrar-fila">
+      <button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primario btn-sm" onclick="guardarCasoNuevo()">Crear caso</button>
+    </div>
+  `);
+}
+
+async function guardarCasoNuevo(){
+  const cliente_id = $('f-caso-cliente').value;
+  const tipo_visa = $('f-caso-tipo').value;
+  const es_renovacion = $('f-caso-renovacion').checked;
+  const honorarios = $('f-caso-honorarios').value;
+  const {data, error} = await sb.from('visa_casos').insert({
+    asesor_id: SESION.id, cliente_id, tipo_visa, es_renovacion,
+    monto_honorarios: honorarios ? parseFloat(honorarios) : null
+  }).select().single();
+  if(error){ alert('Error: '+error.message); return; }
+  // crear checklist estandar
+  const items = CHECKLISTS_ESTANDAR[tipo_visa] || CHECKLISTS_ESTANDAR.otra;
+  const filas = items.map(nombre_documento => ({ caso_id:data.id, nombre_documento }));
+  await sb.from('visa_documentos_checklist').insert(filas);
+  cerrarModal();
+  renderCasos();
+}
+
+async function editarEstadoCaso(id){
+  const caso = CACHE.casos.find(c=>c.id===id);
+  abrirModal(`
+    <h3>Editar estado del caso</h3>
+    <div class="campo"><label>Estado</label>
+      <select id="f-estado-caso">${Object.entries(ETIQUETAS_ESTADO_CASO).map(([k,v])=>`<option value="${k}" ${caso.estado_caso===k?'selected':''}>${v}</option>`).join('')}</select>
+    </div>
+    <div class="campo"><label>Numero de confirmacion DS-160</label><input type="text" id="f-numconf" value="${escapeHtml(caso.numero_confirmacion_ds160||'')}"></div>
+    <div class="campo"><label>Honorarios</label><input type="number" id="f-honorarios2" value="${caso.monto_honorarios||''}"></div>
+    <div class="modal-cerrar-fila">
+      <button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primario btn-sm" onclick="guardarEstadoCaso('${id}')">Guardar</button>
+    </div>
+  `);
+}
+async function guardarEstadoCaso(id){
+  const payload = {
+    estado_caso: $('f-estado-caso').value,
+    numero_confirmacion_ds160: $('f-numconf').value.trim(),
+    monto_honorarios: $('f-honorarios2').value ? parseFloat($('f-honorarios2').value) : null,
+    actualizado_en: new Date().toISOString()
+  };
+  const {error} = await sb.from('visa_casos').update(payload).eq('id', id);
+  if(error){ alert('Error: '+error.message); return; }
+  cerrarModal();
+  renderCasos();
+}
+async function eliminarCaso(id){
+  if(!confirm('¿Eliminar este caso y todo su progreso (DS-160, checklist, citas)?')) return;
+  await sb.from('visa_casos').delete().eq('id', id);
+  renderCasos();
+}
+
+// ============================================================
+// VISTA DE TRABAJO DE UN CASO (cuestionario DS-160 + checklist + PDF)
+// ============================================================
+let CASO_ACTUAL = null;
+let RESPUESTAS_DS160 = {};
+let PASO_ACTUAL_DS160 = 0;
+
+async function abrirCaso(id){
+  const caso = CACHE.casos.find(c=>c.id===id);
+  CASO_ACTUAL = caso;
+  const {data: respuestas} = await sb.from('visa_ds160_respuestas').select('*').eq('caso_id', id);
+  RESPUESTAS_DS160 = {};
+  (respuestas||[]).forEach(r=>{ RESPUESTAS_DS160[r.seccion+'.'+r.campo] = r.valor; });
+  const {data: docs} = await sb.from('visa_documentos_checklist').select('*').eq('caso_id', id);
+  CACHE.checklistActual = docs || [];
+  PASO_ACTUAL_DS160 = 0;
+
+  const cont = $('contenido-principal');
+  cont.innerHTML = `
+    <button class="btn btn-gris btn-sm no-imprimir" style="margin-bottom:12px;" onclick="renderCasos()">&larr; Volver a casos</button>
+    <div class="tarjeta">
+      <h2>${escapeHtml(caso.visa_clientes.nombre_completo)} <span class="badge ${CLASE_BADGE_ESTADO[caso.estado_caso]}">${ETIQUETAS_ESTADO_CASO[caso.estado_caso]}</span></h2>
+      <p style="color:var(--texto-suave); margin-bottom:14px;">Tipo de visa: <strong>${ETIQUETAS_TIPO_VISA[caso.tipo_visa]}</strong></p>
+      <div class="fila-herramientas no-imprimir">
+        <button class="btn btn-secundario btn-sm" onclick="mostrarSeccionCaso('ds160')">Cuestionario DS-160</button>
+        <button class="btn btn-secundario btn-sm" onclick="mostrarSeccionCaso('checklist')">Checklist documentos</button>
+        <button class="btn btn-secundario btn-sm" onclick="mostrarSeccionCaso('pdf')">Generar resumen PDF</button>
+      </div>
+      <div id="seccion-caso-detalle"></div>
+    </div>
+  `;
+  mostrarSeccionCaso('ds160');
+}
+
+function mostrarSeccionCaso(cual){
+  if(cual==='ds160') renderCuestionarioDS160();
+  else if(cual==='checklist') renderChecklistCaso();
+  else if(cual==='pdf') renderResumenPDF();
+}
+
+// ---------- CUESTIONARIO DS-160 GUIADO ----------
+function renderCuestionarioDS160(){
+  const totalPasos = SECCIONES_DS160.length;
+  const seccion = SECCIONES_DS160[PASO_ACTUAL_DS160];
+  const contenedor = $('seccion-caso-detalle');
+  contenedor.innerHTML = `
+    <div class="indicador-pasos">
+      ${SECCIONES_DS160.map((s,i)=>`<div class="paso-punto ${i===PASO_ACTUAL_DS160?'activo':(i<PASO_ACTUAL_DS160?'completo':'')}">${s.titulo}</div>`).join('')}
+    </div>
+    <h3>${seccion.titulo}</h3>
+    <div id="campos-seccion-ds160">
+      ${seccion.campos.map(campo=>{
+        const valorGuardado = RESPUESTAS_DS160[seccion.id+'.'+campo.clave] || '';
+        if(campo.tipo==='select'){
+          return `<div class="campo"><label>${campo.etiqueta}</label>
+            <select data-clave="${campo.clave}">
+              <option value="">-- Seleccionar --</option>
+              ${campo.opciones.map(op=>`<option value="${op}" ${valorGuardado===op?'selected':''}>${op}</option>`).join('')}
+            </select></div>`;
+        }
+        return `<div class="campo"><label>${campo.etiqueta}</label><input type="${campo.tipo}" data-clave="${campo.clave}" value="${escapeHtml(valorGuardado)}"></div>`;
+      }).join('')}
+    </div>
+    <div class="fila-herramientas" style="justify-content:space-between;">
+      <button class="btn btn-gris btn-sm" ${PASO_ACTUAL_DS160===0?'disabled':''} onclick="cambiarPasoDS160(-1)">&larr; Anterior</button>
+      <button class="btn btn-dorado btn-sm" onclick="guardarPasoDS160()">Guardar seccion</button>
+      <button class="btn btn-primario btn-sm" ${PASO_ACTUAL_DS160===totalPasos-1?'disabled':''} onclick="cambiarPasoDS160(1)">Siguiente &rarr;</button>
+    </div>
+    <p style="font-size:12.5px; color:var(--texto-suave); margin-top:10px;">Estas respuestas son para preparar el llenado. El formulario oficial DS-160 debe completarse en ceac.state.gov/genniv</p>
+  `;
+}
+
+async function guardarPasoDS160(){
+  const seccion = SECCIONES_DS160[PASO_ACTUAL_DS160];
+  const inputs = document.querySelectorAll('#campos-seccion-ds160 [data-clave]');
+  const filas = [];
+  inputs.forEach(inp=>{
+    const valor = inp.value.trim();
+    RESPUESTAS_DS160[seccion.id+'.'+inp.dataset.clave] = valor;
+    filas.push({ caso_id:CASO_ACTUAL.id, seccion:seccion.id, campo:inp.dataset.clave, valor });
+  });
+  for(const fila of filas){
+    await sb.from('visa_ds160_respuestas').upsert(fila, { onConflict:'caso_id,seccion,campo' });
+  }
+  alert('Seccion guardada.');
+}
+function cambiarPasoDS160(delta){
+  PASO_ACTUAL_DS160 = Math.max(0, Math.min(SECCIONES_DS160.length-1, PASO_ACTUAL_DS160+delta));
+  renderCuestionarioDS160();
+}
+
+// ---------- CHECKLIST DE DOCUMENTOS ----------
+function renderChecklistCaso(){
+  const contenedor = $('seccion-caso-detalle');
+  const docs = CACHE.checklistActual;
+  const entregados = docs.filter(d=>d.entregado).length;
+  const pct = docs.length ? Math.round((entregados/docs.length)*100) : 0;
+  contenedor.innerHTML = `
+    <h3>Checklist de documentos</h3>
+    <div class="progreso-barra"><div class="progreso-relleno" style="width:${pct}%"></div></div>
+    <p style="font-size:13px; color:var(--texto-suave); margin-bottom:10px;">${entregados} de ${docs.length} documentos entregados</p>
+    ${docs.map(d=>`
+      <div class="checklist-item ${d.entregado?'entregado':''}">
+        <input type="checkbox" ${d.entregado?'checked':''} onchange="toggleDocumentoChecklist('${d.id}', this.checked)">
+        <span class="nombre-doc">${escapeHtml(d.nombre_documento)}</span>
+      </div>
+    `).join('')}
+    <div style="margin-top:14px;">
+      <input type="text" id="nuevo-doc-checklist" placeholder="Agregar otro documento..." style="padding:8px; border:1.5px solid var(--gris-borde); border-radius:8px; width:70%;">
+      <button class="btn btn-secundario btn-sm" onclick="agregarDocumentoChecklist()">Agregar</button>
+    </div>
+  `;
+}
+async function toggleDocumentoChecklist(id, entregado){
+  await sb.from('visa_documentos_checklist').update({ entregado, fecha_entrega: entregado ? new Date().toISOString() : null }).eq('id', id);
+  const doc = CACHE.checklistActual.find(d=>d.id===id);
+  if(doc){ doc.entregado = entregado; }
+  renderChecklistCaso();
+}
+async function agregarDocumentoChecklist(){
+  const nombre = $('nuevo-doc-checklist').value.trim();
+  if(!nombre) return;
+  const {data} = await sb.from('visa_documentos_checklist').insert({ caso_id:CASO_ACTUAL.id, nombre_documento:nombre }).select().single();
+  CACHE.checklistActual.push(data);
+  renderChecklistCaso();
+}
+
+// ---------- GENERADOR DE RESUMEN PDF ----------
+function renderResumenPDF(){
+  const contenedor = $('seccion-caso-detalle');
+  contenedor.innerHTML = `
+    <h3>Resumen para llenar el DS-160</h3>
+    <p style="font-size:13.5px; color:var(--texto-suave); margin-bottom:12px;">Genera un PDF con todas las respuestas organizadas por seccion, listo para copiar campo por campo en ceac.state.gov/genniv</p>
+    <button class="btn btn-primario" onclick="generarPDFResumen()">Descargar PDF resumen</button>
+    <div id="vista-previa-resumen" style="margin-top:16px;"></div>
+  `;
+  let html = '';
+  SECCIONES_DS160.forEach(seccion=>{
+    html += `<h4 style="color:var(--azul); margin-top:14px;">${seccion.titulo}</h4>`;
+    seccion.campos.forEach(campo=>{
+      const valor = RESPUESTAS_DS160[seccion.id+'.'+campo.clave] || '(sin responder)';
+      html += `<p style="font-size:13.5px;"><strong>${campo.etiqueta}:</strong> ${escapeHtml(valor)}</p>`;
+    });
+  });
+  $('vista-previa-resumen').innerHTML = html;
+}
+
+function generarPDFResumen(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const margen = 14;
+  let y = 18;
+  doc.setFontSize(16);
+  doc.text('Resumen DS-160', margen, y);
+  y += 6;
+  doc.setFontSize(10);
+  doc.text(`Cliente: ${CASO_ACTUAL.visa_clientes.nombre_completo}`, margen, y);
+  y += 5;
+  doc.text(`Tipo de visa: ${ETIQUETAS_TIPO_VISA[CASO_ACTUAL.tipo_visa]}`, margen, y);
+  y += 8;
+
+  SECCIONES_DS160.forEach(seccion=>{
+    if(y > 270){ doc.addPage(); y = 18; }
+    doc.setFontSize(12);
+    doc.setTextColor(26,60,110);
+    doc.text(seccion.titulo, margen, y);
+    y += 6;
+    doc.setFontSize(10);
+    doc.setTextColor(30,30,30);
+    seccion.campos.forEach(campo=>{
+      if(y > 280){ doc.addPage(); y = 18; }
+      const valor = RESPUESTAS_DS160[seccion.id+'.'+campo.clave] || '(sin responder)';
+      const texto = `${campo.etiqueta}: ${valor}`;
+      const lineas = doc.splitTextToSize(texto, 180);
+      doc.text(lineas, margen, y);
+      y += lineas.length*5 + 1;
+    });
+    y += 4;
+  });
+
+  doc.save(`DS160_resumen_${CASO_ACTUAL.visa_clientes.nombre_completo.replace(/\s+/g,'_')}.pdf`);
+}
+
+
+// ============================================================
+// CITAS
+// ============================================================
+async function renderCitas(){
+  const cont = $('contenido-principal');
+  cont.innerHTML = `<div class="tarjeta">Cargando citas...</div>`;
+  const {data: citas} = await sb.from('visa_citas').select('*, visa_casos(tipo_visa, visa_clientes(nombre_completo))').eq('asesor_id', SESION.id).order('fecha_hora',{ascending:true});
+  const {data: casos} = await sb.from('visa_casos').select('*, visa_clientes(nombre_completo)').eq('asesor_id', SESION.id);
+  CACHE.citas = citas || [];
+  CACHE.casosParaCitas = casos || [];
+  dibujarTablaCitas('');
+}
+function dibujarTablaCitas(filtro){
+  const f = (filtro||'').toLowerCase();
+  const lista = CACHE.citas.filter(c=>{
+    const nombreCliente = c.visa_casos && c.visa_casos.visa_clientes ? c.visa_casos.visa_clientes.nombre_completo : '';
+    return nombreCliente.toLowerCase().includes(f) || c.tipo_cita.toLowerCase().includes(f);
+  });
+  $('contenido-principal').innerHTML = `
+    <div class="tarjeta">
+      <h2>Citas <button class="btn btn-dorado btn-sm" onclick="abrirFormularioCita()">+ Nueva cita</button></h2>
+      <div class="fila-herramientas">
+        <input type="search" class="buscador" placeholder="Buscar por cliente o tipo..." oninput="dibujarTablaCitas(this.value)" value="${escapeHtml(filtro||'')}">
+      </div>
+      <div class="tabla-scroll">
+      <table>
+        <thead><tr><th>Cliente</th><th>Tipo</th><th>Fecha</th><th>Lugar</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+          ${lista.map(c=>`
+            <tr>
+              <td>${escapeHtml(c.visa_casos&&c.visa_casos.visa_clientes?c.visa_casos.visa_clientes.nombre_completo:'-')}</td>
+              <td>${escapeHtml(c.tipo_cita)}</td>
+              <td>${formatearFechaHora(c.fecha_hora)}</td>
+              <td>${escapeHtml(c.lugar||'-')}</td>
+              <td>${c.completada?'<span class="badge badge-aprobado">Completada</span>':'<span class="badge badge-proceso">Pendiente</span>'}</td>
+              <td class="acciones-fila">
+                ${!c.completada?`<button class="btn-sm btn-verde" onclick="marcarCitaCompletada('${c.id}')">Completar</button>`:''}
+                <button class="btn-sm btn-rojo" onclick="eliminarCita('${c.id}')">Eliminar</button>
+              </td>
+            </tr>
+          `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--texto-suave); padding:20px;">No hay citas registradas.</td></tr>'}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  `;
+}
+function abrirFormularioCita(){
+  if(!CACHE.casosParaCitas || !CACHE.casosParaCitas.length){ alert('Primero crea un caso en la pestaña Casos.'); return; }
+  abrirModal(`
+    <h3>Nueva cita</h3>
+    <div class="campo"><label>Caso / Cliente *</label>
+      <select id="f-cita-caso">${CACHE.casosParaCitas.map(c=>`<option value="${c.id}">${escapeHtml(c.visa_clientes.nombre_completo)} - ${ETIQUETAS_TIPO_VISA[c.tipo_visa]}</option>`).join('')}</select>
+    </div>
+    <div class="campo"><label>Tipo de cita</label>
+      <select id="f-cita-tipo">
+        <option value="entrevista">Entrevista consular</option>
+        <option value="pago">Pago de tarifa</option>
+        <option value="recogida_pasaporte">Recogida de pasaporte</option>
+        <option value="seguimiento">Seguimiento</option>
+        <option value="otra">Otra</option>
+      </select>
+    </div>
+    <div class="campo"><label>Fecha y hora *</label><input type="datetime-local" id="f-cita-fecha"></div>
+    <div class="campo"><label>Lugar</label><input type="text" id="f-cita-lugar" placeholder="Ej: Embajada de EE.UU., Santo Domingo"></div>
+    <div class="campo"><label>Notas</label><textarea id="f-cita-notas" rows="2"></textarea></div>
+    <div class="modal-cerrar-fila">
+      <button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primario btn-sm" onclick="guardarCita()">Guardar</button>
+    </div>
+  `);
+}
+async function guardarCita(){
+  const caso_id = $('f-cita-caso').value;
+  const fecha_hora = $('f-cita-fecha').value;
+  if(!fecha_hora){ alert('La fecha y hora son obligatorias.'); return; }
+  const {error} = await sb.from('visa_citas').insert({
+    caso_id, asesor_id: SESION.id, tipo_cita: $('f-cita-tipo').value,
+    fecha_hora: new Date(fecha_hora).toISOString(), lugar: $('f-cita-lugar').value.trim(),
+    notas: $('f-cita-notas').value.trim()
+  });
+  if(error){ alert('Error: '+error.message); return; }
+  cerrarModal();
+  renderCitas();
+}
+async function marcarCitaCompletada(id){
+  await sb.from('visa_citas').update({ completada:true }).eq('id', id);
+  renderCitas();
+}
+async function eliminarCita(id){
+  if(!confirm('¿Eliminar esta cita?')) return;
+  await sb.from('visa_citas').delete().eq('id', id);
+  renderCitas();
+}
+
+// ============================================================
+// SIMULADOR DE ENTREVISTA
+// ============================================================
+async function renderEntrevista(){
+  const cont = $('contenido-principal');
+  cont.innerHTML = `<div class="tarjeta">Cargando preguntas...</div>`;
+  const {data} = await sb.from('visa_preguntas_entrevista').select('*').order('categoria');
+  const preguntas = data || [];
+  const categorias = [...new Set(preguntas.map(p=>p.categoria))];
+  cont.innerHTML = `
+    <div class="tarjeta">
+      <h2>Simulador de entrevista consular</h2>
+      <p style="color:var(--texto-suave); font-size:13.5px; margin-bottom:14px;">Practica con tu cliente estas preguntas frecuentes. Toca "Ver consejo" para la sugerencia de como responder.</p>
+      ${categorias.map(cat=>`
+        <h3>${escapeHtml(cat)}</h3>
+        ${preguntas.filter(p=>p.categoria===cat).map(p=>`
+          <div class="pregunta-entrevista">
+            <div class="texto-pregunta">${escapeHtml(p.pregunta)}</div>
+            <button class="btn-sm btn-gris" onclick="this.previousElementSibling.previousElementSibling.nextElementSibling.classList.toggle('visible')">Ver consejo</button>
+            <div class="consejo">${escapeHtml(p.consejo_respuesta||'')}</div>
+          </div>
+        `).join('')}
+      `).join('')}
+    </div>
+  `;
+}
+
+// ============================================================
+// CALCULADORA DE COSTOS OFICIALES
+// ============================================================
+function renderCostos(){
+  $('contenido-principal').innerHTML = `
+    <div class="tarjeta">
+      <h2>Calculadora de costos oficiales</h2>
+      <div class="nota-costo">La tarifa MRV (US$185 por persona, vigente desde el 30 de mayo de 2026) la cobra el gobierno de EE.UU. directamente. Cualquier honorario adicional es por el servicio de asesoria — mantenlo transparente con tu cliente.</div>
+      <div class="grid-2">
+        <div class="campo"><label>Numero de personas</label><input type="number" id="calc-personas" value="1" min="1" oninput="calcularCostos()"></div>
+        <div class="campo"><label>Tarifa oficial MRV por persona (US$)</label><input type="number" id="calc-tarifa" value="185" oninput="calcularCostos()"></div>
+      </div>
+      <div class="campo"><label>Honorarios de tu asesoria por persona (US$ o RD$)</label><input type="number" id="calc-honorario" value="0" oninput="calcularCostos()"></div>
+      <div class="campo"><label>Tasa de cambio USD a RD$ (opcional)</label><input type="number" id="calc-tasa" value="60" oninput="calcularCostos()"></div>
+      <div id="resultado-costos" style="margin-top:16px;"></div>
+    </div>
+  `;
+  calcularCostos();
+}
+function calcularCostos(){
+  const personas = parseFloat($('calc-personas').value)||0;
+  const tarifa = parseFloat($('calc-tarifa').value)||0;
+  const honorario = parseFloat($('calc-honorario').value)||0;
+  const tasa = parseFloat($('calc-tasa').value)||0;
+  const totalOficialUSD = personas*tarifa;
+  const totalHonorarios = personas*honorario;
+  const totalGeneralUSD = totalOficialUSD+totalHonorarios;
+  $('resultado-costos').innerHTML = `
+    <div class="grid-3">
+      <div class="kpi"><div class="valor">US$${totalOficialUSD.toFixed(2)}</div><div class="etiqueta">Total tarifa oficial (gobierno)</div></div>
+      <div class="kpi"><div class="valor">US$${totalHonorarios.toFixed(2)}</div><div class="etiqueta">Total honorarios de asesoria</div></div>
+      <div class="kpi"><div class="valor" style="color:var(--dorado)">US$${totalGeneralUSD.toFixed(2)}</div><div class="etiqueta">Total general</div></div>
+    </div>
+    ${tasa?`<p style="margin-top:10px; font-size:13.5px; color:var(--texto-suave);">Equivalente aproximado: RD$${(totalGeneralUSD*tasa).toLocaleString('es-DO',{maximumFractionDigits:0})}</p>`:''}
+  `;
+}
+
+// ============================================================
+// PANEL ADMIN: APROBACIONES
+// ============================================================
+async function renderAprobaciones(){
+  const cont = $('contenido-principal');
+  cont.innerHTML = `<div class="tarjeta">Cargando solicitudes...</div>`;
+  const {data} = await sb.from('visa_asesores').select('*').eq('estado','pendiente').order('fecha_registro',{ascending:true});
+  const pendientes = data || [];
+  cont.innerHTML = `
+    <div class="tarjeta">
+      <h2>Solicitudes pendientes de aprobacion</h2>
+      ${pendientes.map(a=>`
+        <div style="border-bottom:1px solid var(--gris-borde); padding:12px 0;">
+          <strong>${escapeHtml(a.nombre_despacho)}</strong> - ${escapeHtml(a.nombre_contacto)}<br>
+          <span style="font-size:13px; color:var(--texto-suave);">${escapeHtml(a.email)} | ${escapeHtml(a.telefono||'-')} | Registrado: ${formatearFecha(a.fecha_registro)}</span>
+          <div class="acciones-fila" style="margin-top:8px;">
+            <button class="btn-sm btn-verde" onclick="aprobarAsesor('${a.id}')">Aprobar</button>
+            <button class="btn-sm btn-rojo" onclick="rechazarAsesor('${a.id}')">Rechazar</button>
+          </div>
+        </div>
+      `).join('') || '<p style="color:var(--texto-suave);">No hay solicitudes pendientes.</p>'}
+    </div>
+  `;
+}
+async function aprobarAsesor(id){
+  await sb.from('visa_asesores').update({ estado:'aprobado', fecha_aprobacion:new Date().toISOString() }).eq('id', id);
+  renderAprobaciones();
+}
+async function rechazarAsesor(id){
+  if(!confirm('¿Rechazar esta solicitud?')) return;
+  await sb.from('visa_asesores').update({ estado:'rechazado' }).eq('id', id);
+  renderAprobaciones();
+}
+
+// ============================================================
+// PANEL ADMIN: TODOS LOS ASESORES
+// ============================================================
+async function renderTodosAsesores(){
+  const cont = $('contenido-principal');
+  cont.innerHTML = `<div class="tarjeta">Cargando...</div>`;
+  const {data} = await sb.from('visa_asesores').select('*').order('fecha_registro',{ascending:false});
+  CACHE.asesores = data || [];
+  dibujarTablaAsesores('');
+}
+function dibujarTablaAsesores(filtro){
+  const f=(filtro||'').toLowerCase();
+  const lista = CACHE.asesores.filter(a=>(a.nombre_despacho||'').toLowerCase().includes(f)||(a.email||'').toLowerCase().includes(f));
+  const badgeEstado = { pendiente:'badge-pendiente', aprobado:'badge-aprobado', rechazado:'badge-rechazado', suspendido:'badge-gris' };
+  $('contenido-principal').innerHTML = `
+    <div class="tarjeta">
+      <h2>Todos los asesores</h2>
+      <div class="fila-herramientas">
+        <input type="search" class="buscador" placeholder="Buscar por despacho o correo..." oninput="dibujarTablaAsesores(this.value)" value="${escapeHtml(filtro||'')}">
+      </div>
+      <div class="tabla-scroll">
+      <table>
+        <thead><tr><th>Despacho</th><th>Contacto</th><th>Correo</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+          ${lista.map(a=>`
+            <tr>
+              <td>${escapeHtml(a.nombre_despacho)}</td>
+              <td>${escapeHtml(a.nombre_contacto)}</td>
+              <td>${escapeHtml(a.email)}</td>
+              <td><span class="badge ${badgeEstado[a.estado]}">${a.estado}</span></td>
+              <td class="acciones-fila">
+                ${a.estado==='aprobado'?`<button class="btn-sm btn-rojo" onclick="cambiarEstadoAsesor('${a.id}','suspendido')">Suspender</button>`:''}
+                ${a.estado==='suspendido'?`<button class="btn-sm btn-verde" onclick="cambiarEstadoAsesor('${a.id}','aprobado')">Reactivar</button>`:''}
+                <button class="btn-sm btn-rojo" onclick="eliminarAsesor('${a.id}')">Eliminar</button>
+              </td>
+            </tr>
+          `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--texto-suave); padding:20px;">No hay asesores registrados.</td></tr>'}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  `;
+}
+async function cambiarEstadoAsesor(id, estado){
+  await sb.from('visa_asesores').update({ estado }).eq('id', id);
+  renderTodosAsesores();
+}
+async function eliminarAsesor(id){
+  if(!confirm('¿Eliminar este asesor y TODOS sus datos (clientes, casos, citas)? Esta accion no se puede deshacer.')) return;
+  await sb.from('visa_asesores').delete().eq('id', id);
+  renderTodosAsesores();
+}
+
+</script>
+</body>
+</html>
