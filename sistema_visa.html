@@ -192,7 +192,7 @@ footer.pie-app{text-align:center; padding:18px; color:var(--texto-suave); font-s
 
     <!-- LOGIN ASESOR -->
     <div id="vista-login-asesor">
-      <div class="campo"><label>Correo</label><input type="email" id="login-email"></div>
+      <div class="campo"><label>Correo</label><input type="email" id="login-email" placeholder="tucorreo@ejemplo.com"></div>
       <div class="campo"><label>Contraseña</label><input type="password" id="login-password"></div>
       <button class="btn btn-primario" onclick="iniciarSesionAsesor()">Iniciar sesion</button>
       <div class="enlace-login">
@@ -205,11 +205,11 @@ footer.pie-app{text-align:center; padding:18px; color:var(--texto-suave); font-s
 
     <!-- REGISTRO ASESOR -->
     <div id="vista-registro-asesor" class="oculto">
-      <div class="campo"><label>Nombre del despacho / asesor</label><input type="text" id="reg-despacho"></div>
-      <div class="campo"><label>Nombre de contacto</label><input type="text" id="reg-contacto"></div>
-      <div class="campo"><label>Correo</label><input type="email" id="reg-email"></div>
-      <div class="campo"><label>Telefono</label><input type="text" id="reg-telefono"></div>
-      <div class="campo"><label>Contraseña</label><input type="password" id="reg-password"></div>
+      <div class="campo"><label>Nombre del despacho / asesor</label><input type="text" id="reg-despacho" placeholder="Ej: Asesoria Rodriguez Visas"></div>
+      <div class="campo"><label>Nombre de contacto</label><input type="text" id="reg-contacto" placeholder="Ej: Carlos Rodriguez"></div>
+      <div class="campo"><label>Correo</label><input type="email" id="reg-email" placeholder="Ej: carlos@asesoriavisas.com"></div>
+      <div class="campo"><label>Telefono</label><input type="text" id="reg-telefono" placeholder="Ej: 809-555-1234"></div>
+      <div class="campo"><label>Contraseña</label><input type="password" id="reg-password" placeholder="Minimo 6 caracteres"></div>
       <button class="btn btn-primario" onclick="registrarAsesor()">Enviar solicitud</button>
       <div class="enlace-login"><a onclick="mostrarVista('vista-login-asesor')">Volver a iniciar sesion</a></div>
     </div>
@@ -292,45 +292,45 @@ const CLASE_BADGE_ESTADO = {
 // Secciones del cuestionario DS-160 guiado
 const SECCIONES_DS160 = [
   { id:'personal', titulo:'Datos personales', campos:[
-    {clave:'nombre_completo', etiqueta:'Nombre completo (como en el pasaporte)', tipo:'text'},
-    {clave:'fecha_nacimiento', etiqueta:'Fecha de nacimiento', tipo:'date'},
-    {clave:'lugar_nacimiento', etiqueta:'Ciudad y pais de nacimiento', tipo:'text'},
-    {clave:'nacionalidad', etiqueta:'Nacionalidad', tipo:'text'},
+    {clave:'nombre_completo', etiqueta:'Nombre completo (como en el pasaporte)', tipo:'text', ejemplo:'Ej: Juan Alberto Perez Diaz'},
+    {clave:'fecha_nacimiento', etiqueta:'Fecha de nacimiento', tipo:'date', ejemplo:''},
+    {clave:'lugar_nacimiento', etiqueta:'Ciudad y pais de nacimiento', tipo:'text', ejemplo:'Ej: Bonao, Republica Dominicana'},
+    {clave:'nacionalidad', etiqueta:'Nacionalidad', tipo:'text', ejemplo:'Ej: Dominicana'},
     {clave:'estado_civil', etiqueta:'Estado civil', tipo:'select', opciones:['Soltero/a','Casado/a','Divorciado/a','Viudo/a','Union libre']},
-    {clave:'direccion_casa', etiqueta:'Direccion de residencia', tipo:'text'},
-    {clave:'telefono', etiqueta:'Telefono', tipo:'text'},
-    {clave:'correo', etiqueta:'Correo electronico', tipo:'text'},
+    {clave:'direccion_casa', etiqueta:'Direccion de residencia', tipo:'text', ejemplo:'Ej: Calle Duarte #45, Bonao'},
+    {clave:'telefono', etiqueta:'Telefono', tipo:'text', ejemplo:'Ej: 809-555-1234'},
+    {clave:'correo', etiqueta:'Correo electronico', tipo:'text', ejemplo:'Ej: juanperez@gmail.com'},
   ]},
   { id:'pasaporte', titulo:'Pasaporte', campos:[
-    {clave:'numero_pasaporte', etiqueta:'Numero de pasaporte', tipo:'text'},
-    {clave:'fecha_emision', etiqueta:'Fecha de emision', tipo:'date'},
-    {clave:'fecha_vencimiento', etiqueta:'Fecha de vencimiento', tipo:'date'},
-    {clave:'lugar_emision', etiqueta:'Lugar de emision', tipo:'text'},
+    {clave:'numero_pasaporte', etiqueta:'Numero de pasaporte', tipo:'text', ejemplo:'Ej: SD1234567'},
+    {clave:'fecha_emision', etiqueta:'Fecha de emision', tipo:'date', ejemplo:''},
+    {clave:'fecha_vencimiento', etiqueta:'Fecha de vencimiento', tipo:'date', ejemplo:''},
+    {clave:'lugar_emision', etiqueta:'Lugar de emision', tipo:'text', ejemplo:'Ej: Santo Domingo'},
   ]},
   { id:'viaje', titulo:'Datos del viaje', campos:[
     {clave:'proposito_viaje', etiqueta:'Proposito principal del viaje', tipo:'select', opciones:['Turismo','Visita familiar','Negocios','Estudios','Trabajo temporal','Otro']},
-    {clave:'fecha_llegada_tentativa', etiqueta:'Fecha tentativa de llegada a EE.UU.', tipo:'date'},
-    {clave:'duracion_estadia', etiqueta:'Duracion tentativa de la estadia', tipo:'text'},
-    {clave:'direccion_eeuu', etiqueta:'Direccion donde se hospedara en EE.UU.', tipo:'text'},
+    {clave:'fecha_llegada_tentativa', etiqueta:'Fecha tentativa de llegada a EE.UU.', tipo:'date', ejemplo:''},
+    {clave:'duracion_estadia', etiqueta:'Duracion tentativa de la estadia', tipo:'text', ejemplo:'Ej: 15 dias'},
+    {clave:'direccion_eeuu', etiqueta:'Direccion donde se hospedara en EE.UU.', tipo:'text', ejemplo:'Ej: Hotel Marriott, 123 Main St, Miami FL'},
     {clave:'quien_paga_viaje', etiqueta:'¿Quien paga el viaje?', tipo:'select', opciones:['Yo mismo','Un familiar','Mi empresa','Otro']},
-    {clave:'viajes_anteriores', etiqueta:'¿Ha viajado antes a EE.UU.? (fechas si aplica)', tipo:'text'},
+    {clave:'viajes_anteriores', etiqueta:'¿Ha viajado antes a EE.UU.? (fechas si aplica)', tipo:'text', ejemplo:'Ej: Si, en 2019 y 2022. O: No, primera vez'},
   ]},
   { id:'trabajo', titulo:'Trabajo / educacion', campos:[
-    {clave:'ocupacion_actual', etiqueta:'Ocupacion actual', tipo:'text'},
-    {clave:'nombre_empleador', etiqueta:'Nombre del empleador o institucion', tipo:'text'},
-    {clave:'direccion_empleador', etiqueta:'Direccion del empleador', tipo:'text'},
-    {clave:'fecha_inicio_empleo', etiqueta:'Fecha de inicio en el empleo', tipo:'date'},
-    {clave:'salario_mensual', etiqueta:'Ingreso mensual aproximado', tipo:'text'},
+    {clave:'ocupacion_actual', etiqueta:'Ocupacion actual', tipo:'text', ejemplo:'Ej: Maestra de primaria'},
+    {clave:'nombre_empleador', etiqueta:'Nombre del empleador o institucion', tipo:'text', ejemplo:'Ej: Distrito Educativo 16-06, MINERD'},
+    {clave:'direccion_empleador', etiqueta:'Direccion del empleador', tipo:'text', ejemplo:'Ej: Av. Bonao Nordeste, Bonao'},
+    {clave:'fecha_inicio_empleo', etiqueta:'Fecha de inicio en el empleo', tipo:'date', ejemplo:''},
+    {clave:'salario_mensual', etiqueta:'Ingreso mensual aproximado', tipo:'text', ejemplo:'Ej: RD$45,000'},
   ]},
   { id:'familia', titulo:'Familia', campos:[
-    {clave:'nombre_padre', etiqueta:'Nombre del padre', tipo:'text'},
-    {clave:'nombre_madre', etiqueta:'Nombre de la madre', tipo:'text'},
-    {clave:'nombre_conyuge', etiqueta:'Nombre del conyuge (si aplica)', tipo:'text'},
-    {clave:'hijos_dependientes', etiqueta:'Hijos o dependientes que se quedan en el pais', tipo:'text'},
+    {clave:'nombre_padre', etiqueta:'Nombre del padre', tipo:'text', ejemplo:'Ej: Pedro Perez Gomez'},
+    {clave:'nombre_madre', etiqueta:'Nombre de la madre', tipo:'text', ejemplo:'Ej: Maria Diaz Reyes'},
+    {clave:'nombre_conyuge', etiqueta:'Nombre del conyuge (si aplica)', tipo:'text', ejemplo:'Ej: Ana Rodriguez (o dejar en blanco si no aplica)'},
+    {clave:'hijos_dependientes', etiqueta:'Hijos o dependientes que se quedan en el pais', tipo:'text', ejemplo:'Ej: 2 hijos menores, quedan con la abuela'},
   ]},
   { id:'seguridad', titulo:'Historial / seguridad (informativo)', campos:[
     {clave:'visa_negada_antes', etiqueta:'¿Le han negado una visa de EE.UU. antes?', tipo:'select', opciones:['No','Si']},
-    {clave:'detalle_negacion', etiqueta:'Si respondio Si, detalle brevemente', tipo:'text'},
+    {clave:'detalle_negacion', etiqueta:'Si respondio Si, detalle brevemente', tipo:'text', ejemplo:'Ej: Me negaron en 2020 por falta de documentos de trabajo'},
     {clave:'antecedentes_penales', etiqueta:'¿Tiene antecedentes penales?', tipo:'select', opciones:['No','Si']},
   ]},
 ];
@@ -560,6 +560,7 @@ function dibujarTablaClientes(filtro){
   cont.innerHTML = `
     <div class="tarjeta">
       <h2>Clientes <button class="btn btn-dorado btn-sm" onclick="abrirFormularioCliente()">+ Nuevo cliente</button></h2>
+      <p style="font-size:13px; color:var(--texto-suave); margin-bottom:10px;">Registra aqui a cada persona que vas a asesorar. Despues de crear el cliente, ve a la pestaña "Casos" para abrirle su tramite de visa.</p>
       <div class="fila-herramientas">
         <input type="search" class="buscador" placeholder="Buscar por nombre, cedula/pasaporte, telefono o correo..." oninput="dibujarTablaClientes(this.value)" value="${escapeHtml(filtro||'')}">
       </div>
@@ -594,13 +595,14 @@ function abrirFormularioCliente(id){
   const cliente = id ? CACHE.clientes.find(c=>c.id===id) : null;
   abrirModal(`
     <h3>${cliente?'Editar cliente':'Nuevo cliente'}</h3>
-    <div class="campo"><label>Nombre completo *</label><input type="text" id="f-nombre" value="${cliente?escapeHtml(cliente.nombre_completo):''}"></div>
-    <div class="campo"><label>Cedula o pasaporte</label><input type="text" id="f-cedula" value="${cliente?escapeHtml(cliente.cedula_pasaporte||''):''}"></div>
-    <div class="campo"><label>Telefono</label><input type="text" id="f-telefono" value="${cliente?escapeHtml(cliente.telefono||''):''}"></div>
-    <div class="campo"><label>Correo</label><input type="email" id="f-email" value="${cliente?escapeHtml(cliente.email||''):''}"></div>
-    <div class="campo"><label>Direccion</label><input type="text" id="f-direccion" value="${cliente?escapeHtml(cliente.direccion||''):''}"></div>
+    <div class="campo"><label>Nombre completo *</label><input type="text" id="f-nombre" placeholder="Ej: Maria Fernandez Rodriguez" value="${cliente?escapeHtml(cliente.nombre_completo):''}"></div>
+    <div class="campo"><label>Cedula o pasaporte</label><input type="text" id="f-cedula" placeholder="Ej: 001-1234567-8 o SD1234567" value="${cliente?escapeHtml(cliente.cedula_pasaporte||''):''}"></div>
+    <div class="campo"><label>Telefono</label><input type="text" id="f-telefono" placeholder="Ej: 809-555-1234" value="${cliente?escapeHtml(cliente.telefono||''):''}"></div>
+    <div class="campo"><label>Correo</label><input type="email" id="f-email" placeholder="Ej: maria.fernandez@gmail.com" value="${cliente?escapeHtml(cliente.email||''):''}"></div>
+    <div class="campo"><label>Direccion</label><input type="text" id="f-direccion" placeholder="Ej: Calle Sanchez #12, Bonao" value="${cliente?escapeHtml(cliente.direccion||''):''}"></div>
     <div class="campo"><label>Fecha de nacimiento</label><input type="date" id="f-nacimiento" value="${cliente&&cliente.fecha_nacimiento?cliente.fecha_nacimiento:''}"></div>
-    <div class="campo"><label>Notas</label><textarea id="f-notas" rows="2">${cliente?escapeHtml(cliente.notas||''):''}</textarea></div>
+    <div class="campo"><label>Notas</label><textarea id="f-notas" rows="2" placeholder="Ej: Cliente recurrente, ya viajo en 2023">${cliente?escapeHtml(cliente.notas||''):''}</textarea></div>
+    <p style="font-size:12px; color:var(--texto-suave);">* Campo obligatorio</p>
     <div class="modal-cerrar-fila">
       <button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cancelar</button>
       <button class="btn btn-primario btn-sm" onclick="guardarCliente(${cliente?`'${cliente.id}'`:'null'})">Guardar</button>
@@ -678,6 +680,7 @@ function dibujarTablaCasos(filtro, filtroEstado){
   cont.innerHTML = `
     <div class="tarjeta">
       <h2>Casos <button class="btn btn-dorado btn-sm" onclick="abrirFormularioCaso()">+ Nuevo caso</button></h2>
+      <p style="font-size:13px; color:var(--texto-suave); margin-bottom:10px;">Cada caso es un tramite de visa de un cliente. Toca "Ver / Trabajar" en cualquier caso para llenar el DS-160, marcar documentos y generar el PDF resumen.</p>
       <div class="fila-herramientas">
         <input type="search" class="buscador" placeholder="Buscar por cliente o tipo de visa..." oninput="dibujarTablaCasos(this.value, document.getElementById('filtro-estado-caso').value)" value="${escapeHtml(filtro||'')}">
         <select id="filtro-estado-caso" onchange="dibujarTablaCasos(document.querySelector('.buscador').value, this.value)">
@@ -723,6 +726,7 @@ function abrirFormularioCaso(){
     </div>
     <div class="campo"><label><input type="checkbox" id="f-caso-renovacion" style="width:auto;"> Es una renovacion</label></div>
     <div class="campo"><label>Honorarios acordados (opcional)</label><input type="number" id="f-caso-honorarios" placeholder="Ej: 3000"></div>
+    <p style="font-size:12px; color:var(--texto-suave);">Al crear el caso se genera automaticamente el checklist de documentos segun el tipo de visa elegido.</p>
     <div class="modal-cerrar-fila">
       <button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cancelar</button>
       <button class="btn btn-primario btn-sm" onclick="guardarCasoNuevo()">Crear caso</button>
@@ -827,10 +831,11 @@ function renderCuestionarioDS160(){
   const seccion = SECCIONES_DS160[PASO_ACTUAL_DS160];
   const contenedor = $('seccion-caso-detalle');
   contenedor.innerHTML = `
+    <div class="nota-costo">📋 Llena cada campo con la informacion real del cliente. Los textos grises dentro de cada casilla son solo ejemplos de como escribirlo — no son la respuesta correcta, borralos y escribe el dato verdadero. Al terminar una seccion toca "Guardar seccion" antes de pasar a la siguiente.</div>
     <div class="indicador-pasos">
       ${SECCIONES_DS160.map((s,i)=>`<div class="paso-punto ${i===PASO_ACTUAL_DS160?'activo':(i<PASO_ACTUAL_DS160?'completo':'')}">${s.titulo}</div>`).join('')}
     </div>
-    <h3>${seccion.titulo}</h3>
+    <h3>Paso ${PASO_ACTUAL_DS160+1} de ${totalPasos}: ${seccion.titulo}</h3>
     <div id="campos-seccion-ds160">
       ${seccion.campos.map(campo=>{
         const valorGuardado = RESPUESTAS_DS160[seccion.id+'.'+campo.clave] || '';
@@ -841,15 +846,15 @@ function renderCuestionarioDS160(){
               ${campo.opciones.map(op=>`<option value="${op}" ${valorGuardado===op?'selected':''}>${op}</option>`).join('')}
             </select></div>`;
         }
-        return `<div class="campo"><label>${campo.etiqueta}</label><input type="${campo.tipo}" data-clave="${campo.clave}" value="${escapeHtml(valorGuardado)}"></div>`;
+        return `<div class="campo"><label>${campo.etiqueta}</label><input type="${campo.tipo}" data-clave="${campo.clave}" placeholder="${escapeHtml(campo.ejemplo||'')}" value="${escapeHtml(valorGuardado)}"></div>`;
       }).join('')}
     </div>
     <div class="fila-herramientas" style="justify-content:space-between;">
       <button class="btn btn-gris btn-sm" ${PASO_ACTUAL_DS160===0?'disabled':''} onclick="cambiarPasoDS160(-1)">&larr; Anterior</button>
-      <button class="btn btn-dorado btn-sm" onclick="guardarPasoDS160()">Guardar seccion</button>
+      <button class="btn btn-dorado btn-sm" onclick="guardarPasoDS160()">💾 Guardar seccion</button>
       <button class="btn btn-primario btn-sm" ${PASO_ACTUAL_DS160===totalPasos-1?'disabled':''} onclick="cambiarPasoDS160(1)">Siguiente &rarr;</button>
     </div>
-    <p style="font-size:12.5px; color:var(--texto-suave); margin-top:10px;">Estas respuestas son para preparar el llenado. El formulario oficial DS-160 debe completarse en ceac.state.gov/genniv</p>
+    <p style="font-size:12.5px; color:var(--texto-suave); margin-top:10px;">Estas respuestas son para preparar el llenado y no se envian a ningun lado automaticamente. El formulario oficial DS-160 debe completarse aparte en <strong>ceac.state.gov/genniv</strong>, copiando cada dato desde aqui o desde el PDF resumen (pestaña "Generar resumen PDF").</p>
   `;
 }
 
@@ -880,6 +885,7 @@ function renderChecklistCaso(){
   const pct = docs.length ? Math.round((entregados/docs.length)*100) : 0;
   contenedor.innerHTML = `
     <h3>Checklist de documentos</h3>
+    <p style="font-size:13px; color:var(--texto-suave); margin-bottom:8px;">Marca cada casilla cuando el cliente te entregue el documento fisico. La lista se genero automaticamente segun el tipo de visa, pero puedes agregar mas abajo.</p>
     <div class="progreso-barra"><div class="progreso-relleno" style="width:${pct}%"></div></div>
     <p style="font-size:13px; color:var(--texto-suave); margin-bottom:10px;">${entregados} de ${docs.length} documentos entregados</p>
     ${docs.map(d=>`
@@ -986,6 +992,7 @@ function dibujarTablaCitas(filtro){
   $('contenido-principal').innerHTML = `
     <div class="tarjeta">
       <h2>Citas <button class="btn btn-dorado btn-sm" onclick="abrirFormularioCita()">+ Nueva cita</button></h2>
+      <p style="font-size:13px; color:var(--texto-suave); margin-bottom:10px;">Registra aqui la entrevista consular u otras citas relacionadas a un caso, para no olvidar fechas importantes.</p>
       <div class="fila-herramientas">
         <input type="search" class="buscador" placeholder="Buscar por cliente o tipo..." oninput="dibujarTablaCitas(this.value)" value="${escapeHtml(filtro||'')}">
       </div>
@@ -1030,7 +1037,7 @@ function abrirFormularioCita(){
     </div>
     <div class="campo"><label>Fecha y hora *</label><input type="datetime-local" id="f-cita-fecha"></div>
     <div class="campo"><label>Lugar</label><input type="text" id="f-cita-lugar" placeholder="Ej: Embajada de EE.UU., Santo Domingo"></div>
-    <div class="campo"><label>Notas</label><textarea id="f-cita-notas" rows="2"></textarea></div>
+    <div class="campo"><label>Notas</label><textarea id="f-cita-notas" rows="2" placeholder="Ej: Llevar pasaporte, DS-160 impreso y comprobante de pago"></textarea></div>
     <div class="modal-cerrar-fila">
       <button class="btn btn-gris btn-sm" onclick="cerrarModal()">Cancelar</button>
       <button class="btn btn-primario btn-sm" onclick="guardarCita()">Guardar</button>
@@ -1063,26 +1070,41 @@ async function eliminarCita(id){
 // ============================================================
 // SIMULADOR DE ENTREVISTA
 // ============================================================
+function toggleConsejoEntrevista(boton){
+  boton.nextElementSibling.classList.toggle('visible');
+  boton.textContent = boton.nextElementSibling.classList.contains('visible') ? 'Ocultar consejo' : 'Ver consejo';
+}
+let CACHE_PREGUNTAS_ENTREVISTA = [];
 async function renderEntrevista(){
   const cont = $('contenido-principal');
   cont.innerHTML = `<div class="tarjeta">Cargando preguntas...</div>`;
   const {data} = await sb.from('visa_preguntas_entrevista').select('*').order('categoria');
-  const preguntas = data || [];
+  CACHE_PREGUNTAS_ENTREVISTA = data || [];
+  dibujarEntrevista('turista_b1b2');
+}
+function dibujarEntrevista(tipoVisaFiltro){
+  const cont = $('contenido-principal');
+  const preguntas = CACHE_PREGUNTAS_ENTREVISTA.filter(p=>p.tipo_visa===tipoVisaFiltro);
   const categorias = [...new Set(preguntas.map(p=>p.categoria))];
   cont.innerHTML = `
     <div class="tarjeta">
       <h2>Simulador de entrevista consular</h2>
-      <p style="color:var(--texto-suave); font-size:13.5px; margin-bottom:14px;">Practica con tu cliente estas preguntas frecuentes. Toca "Ver consejo" para la sugerencia de como responder.</p>
+      <p style="color:var(--texto-suave); font-size:13.5px; margin-bottom:10px;">Practica con tu cliente estas preguntas frecuentes. Toca "Ver consejo" para la sugerencia de como responder.</p>
+      <div class="fila-herramientas">
+        <select onchange="dibujarEntrevista(this.value)">
+          ${Object.entries(ETIQUETAS_TIPO_VISA).map(([k,v])=>`<option value="${k}" ${tipoVisaFiltro===k?'selected':''}>${v}</option>`).join('')}
+        </select>
+      </div>
       ${categorias.map(cat=>`
         <h3>${escapeHtml(cat)}</h3>
         ${preguntas.filter(p=>p.categoria===cat).map(p=>`
           <div class="pregunta-entrevista">
             <div class="texto-pregunta">${escapeHtml(p.pregunta)}</div>
-            <button class="btn-sm btn-gris" onclick="this.previousElementSibling.previousElementSibling.nextElementSibling.classList.toggle('visible')">Ver consejo</button>
+            <button class="btn-sm btn-gris" onclick="toggleConsejoEntrevista(this)">Ver consejo</button>
             <div class="consejo">${escapeHtml(p.consejo_respuesta||'')}</div>
           </div>
         `).join('')}
-      `).join('')}
+      `).join('') || '<p style="color:var(--texto-suave);">No hay preguntas para este tipo de visa todavia.</p>'}
     </div>
   `;
 }
